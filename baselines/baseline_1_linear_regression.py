@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from starter_code.preprocess import preprocess_data
 from starter_code.evaluate_validation import evaluate_predictions 
 from starter_code.create_submission import build_submission 
+from starter_code.per_sensor_mae import per_sensor_mae
 
 def add_bias(X: np.ndarray) -> np.ndarray:
     """Add column of 1s so intercept is learned like other weights."""
@@ -70,14 +71,24 @@ def predict_per_sensor(theta: np.ndarray, X: np.ndarray) -> np.ndarray:
 def main() -> None:
     print("Baseline 1: Per-sensor Linear Regression\n")
 
+    # Load data and preprocess.
     train, val, test = preprocess_data()
+
+    # Train models. Learn weights using normal equation and only use valid rows.
     theta = fit_per_sensor_models(train["X"], train["Y"], train["valid_mask"])
     print(f"Fitted {theta.shape[0]} independent linear regression models (one per sensor).")
 
+    # Predict next 12 speeds adn check performance.
     val_pred = predict_per_sensor(theta, val["X"])
     print("\nValidation performance:")
     evaluate_predictions(val_pred)
 
+    # Check mae for each sensor model and find worst performance.
+    mae = per_sensor_mae(val_pred, val["Y"], val["valid_mask"])
+    worst = np.nanargmax(mae)
+    print(f"Highest validation MAE: sensor index {worst}, {mae[worst]:3f} mph.")
+
+    # For testing.
     test_pred = predict_per_sensor(theta, test["X"])
     build_submission(test_pred, out_path="baseline_1_submission.csv")
 
