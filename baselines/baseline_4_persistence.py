@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from starter_code.load_data import load_split
 from starter_code.evaluate_validation import evaluate_predictions
 from starter_code.create_submission import build_submission
+from starter_code.per_sensor_mae import per_sensor_mae
 
 
 def predict_persistence(X, forecast_horizon=12):
@@ -64,6 +65,11 @@ def main():
 
     # Generate predictions for the test data.
     test_pred = predict_persistence(test["X"])
+
+    # Calculate MAE per sensor
+    mae = per_sensor_mae(val_pred, val["Y"], val["valid_mask"])
+    worst = np.nanargmax(mae)
+    print(f"Highest validation MAE: sensor index {worst}, {mae[worst]:3f} mph")
 
     # Create the submission CSV file.
     build_submission(
